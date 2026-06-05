@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>债券品类投资信号看板 · 2026-06-05</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#1a212b; --panel2:#212b37; --line:#2c3744;
+    --txt:#e6edf3; --muted:#8b97a6; --accent:#4a9eff;
+    --good:#2ea36f; --good-bg:#13301f; --good-bd:#2ea36f;
+    --neu:#c79a3a; --neu-bg:#332a13; --neu-bd:#c79a3a;
+    --bad:#d0524b; --bad-bg:#341715; --bad-bd:#d0524b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:14px;line-height:1.6}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+  h1{font-size:22px;margin:0 0 6px;font-weight:650}
+  .sub{color:var(--muted);font-size:13px}
+  .sub b{color:var(--txt);font-weight:600}
+  .regime{background:linear-gradient(135deg,#1c2530,#172029);border:1px solid var(--line);
+    border-left:3px solid var(--accent);border-radius:10px;padding:14px 16px;margin:16px 0 4px;font-size:13px}
+  .regime h3{margin:0 0 6px;font-size:13px;color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
+  .regime p{margin:0;color:#cdd6e0}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0 18px;position:sticky;top:0;
+    background:var(--bg);padding:10px 0;z-index:20;border-bottom:1px solid var(--line)}
+  .tab{padding:7px 13px;border-radius:8px;border:1px solid var(--line);background:var(--panel);
+    color:var(--muted);cursor:pointer;font-size:13px;white-space:nowrap;transition:.15s}
+  .tab:hover{color:var(--txt);border-color:#3a4858}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:600}
+  .page{display:none}
+  .page.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:20px;
+    font-weight:650;font-size:13px;border:1px solid}
+  .s-看好{background:var(--good-bg);color:#5fd49b;border-color:var(--good-bd)}
+  .s-中性{background:var(--neu-bg);color:#e0bd6b;border-color:var(--neu-bd)}
+  .s-看淡{background:var(--bad-bg);color:#f08a83;border-color:var(--bad-bd)}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .d-看好{background:#2ea36f}.d-中性{background:#c79a3a}.d-看淡{background:#d0524b}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+  .card.sub{background:var(--panel2)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+  .card-head h2{font-size:18px;margin:0;font-weight:640}
+  .card-head h3{font-size:16px;margin:0;font-weight:620}
+  .headline{color:#cdd6e0;font-size:13.5px;margin:8px 0 14px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+  .chip{background:#141b24;border:1px solid var(--line);border-radius:8px;padding:7px 11px;min-width:96px}
+  .chip .k{color:var(--muted);font-size:11px;display:block;letter-spacing:.02em}
+  .chip .v{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+  table.fx{width:100%;border-collapse:collapse;margin-top:4px;font-size:13px}
+  table.fx th{text-align:left;color:var(--muted);font-weight:500;font-size:11.5px;
+    text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid var(--line)}
+  table.fx td{padding:9px 8px;border-bottom:1px solid #232d39;vertical-align:top}
+  table.fx tr:last-child td{border-bottom:none}
+  .grp{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:5px;
+    background:#202a36;color:#8fa3b8;border:1px solid #2c3744;margin-right:2px}
+  .grp.rate{color:#8fb8ff;border-color:#2c3d57}
+  .grp.credit{color:#ffb98f;border-color:#573c2c}
+  .grp.fx{color:#bd9bff;border-color:#43335c}
+  .fname{font-weight:600;white-space:nowrap}
+  .fdir{font-weight:650;white-space:nowrap}
+  .fdir.利好{color:#5fd49b}.fdir.中性{color:#e0bd6b}.fdir.利空{color:#f08a83}.fdir.NA{color:#5d6875}
+  .fnote{color:#bcc7d2}
+  .na-row td{opacity:.45}
+  .heat{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  .heat th{color:var(--muted);font-weight:500;font-size:11.5px;text-transform:uppercase;
+    padding:7px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  .heat td{padding:0;border-bottom:1px solid #232d39}
+  .heat .cat{padding:10px;font-weight:560}
+  .heat .cell{text-align:center;font-weight:650;cursor:pointer}
+  .heat .cell a{display:block;padding:11px 8px;color:inherit;text-decoration:none}
+  .cell.看好{background:var(--good-bg);color:#5fd49b}
+  .cell.中性{background:var(--neu-bg);color:#e0bd6b}
+  .cell.看淡{background:var(--bad-bg);color:#f08a83}
+  .cell:hover{filter:brightness(1.25)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .chartbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+  .chartbox h3{margin:0 0 4px;font-size:14px}
+  .chartbox .cap{color:var(--muted);font-size:11.5px;margin:0 0 10px}
+  .legend-note{font-size:11.5px;color:var(--muted);margin-top:8px}
+  .illus{display:inline-block;font-size:10.5px;color:#d8a657;background:#332a13;border:1px solid #c79a3a55;
+    border-radius:5px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+  /* data tables */
+  table.dt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+  table.dt th{color:var(--muted);font-weight:500;font-size:11px;padding:7px 8px;text-align:right;
+    border-bottom:1px solid var(--line);white-space:nowrap}
+  table.dt th:first-child{text-align:left}
+  table.dt td{padding:7px 8px;border-bottom:1px solid #232d39;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  table.dt td:first-child{text-align:left;font-weight:560}
+  table.dt tr.grouphd td{background:#161d27;color:#8fb8ff;font-weight:650;text-align:left;font-size:11.5px;letter-spacing:.03em}
+  table.dt .na{color:#5d6875}
+  .stats{width:auto;border-collapse:collapse;font-size:12.5px;margin:6px 0 2px}
+  .stats th,.stats td{padding:5px 14px 5px 0;text-align:right}
+  .stats th:first-child,.stats td:first-child{text-align:left}
+  .stats .ig{color:#4a9eff;font-weight:650}.stats .hy{color:#9aa6b2;font-weight:650}
+  .scroll{overflow-x:auto}
+  footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:12px;line-height:1.7}
+  footer b{color:#aab6c2}
+  .pill-row{display:flex;gap:14px;flex-wrap:wrap;margin:2px 0 0}
+  .pill-row span{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>债券品类投资信号看板</h1>
+    <div class="sub">本位货币 <b>USD</b> · 口径 <b>FX 对冲后</b> · 信号为<b>跨品类相对推荐</b> · 信号截至 <b>2026-06-05</b> · 市场数据 ≈ <b>2026-05-29</b>（与参考截图一致，公开来源）</div>
+    <div class="pill-row">
+      <span>信号档位：<span class="badge s-看好"><span class="dot d-看好"></span>看好</span> <span class="badge s-中性"><span class="dot d-中性"></span>中性</span> <span class="badge s-看淡"><span class="dot d-看淡"></span>看淡</span></span>
+    </div>
+  </header>
+
+  <div class="regime">
+    <h3>当前宏观环境</h3>
+    <p><b>再通胀 + 央行重回加息（"轻滞胀"）。</b>2026 伊朗战争 / 霍尔木兹海峡供给冲击推升油价（Brent ≈ $83–86，年内 +50%），通胀二次抬头（美 CPI 3.8%、欧元区 3.2%；惟英国已降至 2.8%、日本核心 1.4%）。Fed 3.50–3.75%（市场 85% 概率年内再加息）、ECB 6/11 预计加息至 2.25%、BoE 4.00%、RBA 4.35%、BoJ 0.75% 均偏鹰。美 Q1 GDP +1.6%，衰退概率约 30%；强美元（DXY ≈ 99.5）。信用利差处历史极低位（IG 0 分位 / HY 1 分位），全收益率偏高 → <b>偏好短久期 / 高 carry / 浮息，回避长久期 + 极紧利差的信用与低收益鹰派央行主权债。</b></p>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div id="pages"></div>
+
+  <footer>
+    <p><b>方法论：</b>每个品类只分析相关因子（利率大类：Duration / Inflation / Cross market / Yield curve；信用大类：Beta management / Macro credit RV / Sector strategy / Security selection；FX），不相关因子标 <b>N/A</b>。信号（看好 / 中性 / 看淡）为分析判断，<b>非量化模型评分</b>，亦<b>非投资建议</b>，为 USD 投资者、FX 对冲后、各品类之间的相对吸引力比较。FX 对冲提示：将低息货币（EUR、JPY）对冲回 USD 为正 carry，将高息货币（GBP、AUD）对冲回 USD 为负 carry。</p>
+    <p><b>数据来源与口径：</b>收益率 / 利差当前值与分位、收益率曲线、Hyperscaler 杠杆等来自 US Treasury / Fed H.15、Trading Economics、ICE BofA / FRED 及用户提供的固收图表截图（约截至 2026-05-29 / 1Q26）。<b class="illus" style="margin:0">历史曲线为示意（illustrative）</b>：因无法获取 2001 年至今的逐日历史序列，OAS 双线图、科技 vs 指数利差图、亚洲利差图的<b>历史走势线为按参考图形状模拟生成</b>，仅用于呈现形态；其<b>当前值 / 统计表为实测或近似</b>。表格中无可得数据之单元格标 NA。</p>
+    <p style="color:#6b7785">本看板由分析整理生成，仅供研究参考，不构成投资建议。市场数据会变化，决策请以最新一手数据及自身判断为准。</p>
+  </footer>
+</div>
+
+<script>
+const G={rate:'Rate',credit:'Credit',fx:'FX'};
+function f(group,name,dir,note){return {group,name,dir,note};}
+
+/* ============== 品类与因子数据 ============== */
+const DATA=[
+ {id:'dm', name:'已发展主权债', curveTable:true, countryChart:true, subs:[
+   {name:'澳大利亚 ACGB', signal:'看好',
+    head:'五国中风险收益最佳：实际收益率高、RBA 最接近加息终点、商品出口国受益高油价。',
+    chips:[['2Y / 5Y','4.58 / 4.68'],['10Y','4.90%'],['政策利率','4.35%'],['CPI','4.2%↓']],
+    factors:[
+      f(G.rate,'Duration','利好','收益率曲线 2Y 4.58 / 5Y 4.68 / 10Y 4.90，实际收益率为五国最高；通胀放缓、RBA 接近加息终点，久期风险相对可控。'),
+      f(G.rate,'Inflation','中性','4 月 CPI 放缓至 4.2%、低于预期，加息预期降温。'),
+      f(G.rate,'Yield curve','中性','曲线平坦偏正（2s10s≈+32bp），期限溢价合理。'),
+      f(G.rate,'Cross market','利好','五国横向首选：高实际收益 + 央行最接近 peak + 商品（油）出口国财政受益。'),
+      f(G.fx,'FX（对冲）','中性','对冲 AUD→USD 为负 carry（RBA>Fed），略拖累，但高收益率足以覆盖。'),
+    ]},
+   {name:'美国 UST', signal:'中性',
+    head:'4.5% carry 尚可、TIPS 实际收益 2.08% 偏高且为避险锚；但 Fed 或再加息、CPI 3.8% 构成久期风险。',
+    chips:[['2Y / 5Y','4.09 / 4.21'],['10Y / 30Y','4.49 / 4.99'],['TIPS 10Y','2.08%'],['政策利率','3.50–3.75%']],
+    factors:[
+      f(G.rate,'Duration','中性','曲线正常上行（2Y4.09/10Y4.49/30Y4.99）；10Y TIPS 实际收益 2.08% 历史偏高、有吸引力；但市场 85% 概率年内再加息。'),
+      f(G.rate,'Inflation','利空','CPI 3.8%，叠加油价二次通胀风险（breakeven≈2.4%）。'),
+      f(G.rate,'Yield curve','中性','2s30s≈+90bp，温和陡峭。'),
+      f(G.rate,'Cross market','中性','全球避险锚，伊朗战争下避险资金流入支撑。'),
+      f(G.fx,'FX','NA','本位货币，无 FX 敞口。'),
+    ]},
+   {name:'英国 Gilt', signal:'中性',
+    head:'名义收益最高（10Y 4.85 / 30Y 5.57）、carry 厚；4 月 CPI 已降至 2.8%、滞胀风险缓解，但 BoE 仍预计加息、30Y 财政期限溢价高，对冲回 USD 为负 carry。',
+    chips:[['2Y','4.36'],['10Y / 30Y','4.85 / 5.57'],['政策利率','4.00%'],['CPI','2.8%↓']],
+    factors:[
+      f(G.rate,'Duration','中性','名义收益最高、carry 厚；但 BoE 预计加息约 2 次，30Y 5.57% 含较高财政期限溢价。'),
+      f(G.rate,'Inflation','中性','4 月 CPI 降至 2.8%（自 3.3%，能源价格上限），超预期降温，滞胀风险减轻。'),
+      f(G.rate,'Yield curve','中性','曲线陡峭（含财政溢价）。'),
+      f(G.rate,'Cross market','中性','高 carry 与加息 / 财政风险相抵。'),
+      f(G.fx,'FX（对冲）','利空','对冲 GBP→USD 为负 carry（BoE 4.00%>Fed）。'),
+    ]},
+   {name:'德国 Bund', signal:'看淡',
+    head:'2.95% 实际收益为负、ECB 6/11 预计加息至 2.25%；仅德/意技术性衰退的避险期权价值部分对冲看淡。',
+    chips:[['2Y','2.68'],['10Y','2.95%'],['政策利率','2.00%↑'],['CPI','3.2%']],
+    factors:[
+      f(G.rate,'Duration','利空','2.95%、实际收益为负（HICP 3.2%）；ECB 加息，年内 3 次 priced。'),
+      f(G.rate,'Inflation','利空','欧元区通胀 3.2%，为 2023 年末以来最高。'),
+      f(G.rate,'Yield curve','中性','曲线低且平（2Y2.68/10Y2.95）。'),
+      f(G.rate,'Cross market','利空','绝对收益过低、carry 差；德/意或技术性衰退 → 衰退避险做多期权部分对冲（故非"强看淡"）。'),
+      f(G.fx,'FX（对冲）','利好','对冲 EUR→USD 为正 carry（Fed>ECB），部分补偿低收益。'),
+    ]},
+   {name:'日本 JGB', signal:'看淡',
+    head:'30Y 3.85%、40Y 近 4% 创 30 年高，财政（增发新债）推升超长端；虽核心 CPI 已降至 1.4%、BoJ 加息预期降温，但财政供给主导久期风险。',
+    chips:[['2Y','0.78'],['10Y / 30Y','2.80 / 3.85'],['政策利率','0.75%'],['核心CPI','1.4%↓']],
+    factors:[
+      f(G.rate,'Duration','利空','超长端大幅上行（30Y 3.85 / 40Y≈4%，30 年新高），受财政 / 增发新债冲击。'),
+      f(G.rate,'Inflation','中性','核心 CPI 降至 1.4%（4 月，低于预期），BoJ 加息预期反而降温。'),
+      f(G.rate,'Yield curve','利空','曲线持续陡峭化（超长端财政溢价上行）。'),
+      f(G.rate,'Cross market','中性','对冲后 carry 高（≈+2.9% 对冲收益），但久期资本损失风险主导。'),
+      f(G.fx,'FX（对冲）','利好','对冲 JPY→USD 正 carry 最高（BoJ 0.75%）。'),
+    ]},
+ ]},
+
+ {id:'em', name:'新兴市场主权债', subs:[
+   {name:'美元主权（hard ccy / EMBI）', signal:'中性',
+    head:'高质量 carry（YTW≈6.9%）有吸引力，但利差≈250bp 偏紧、久期长，受 UST 上行拖累；国别分化大。',
+    chips:[['YTW','≈6.9%'],['指数利差','≈250–260bp'],['久期','长（≈6–7y）'],['FX','USD']],
+    factors:[
+      f(G.rate,'Duration','利空','久期长（≈6–7y），UST 上行直接拖累总回报。'),
+      f(G.credit,'Beta management','中性','利差≈250bp 偏紧，risk-on 但缓冲有限。'),
+      f(G.credit,'Macro credit RV','中性','国别分化大；油气出口国（海湾、部分拉美）受益高油价。'),
+      f(G.credit,'Sector / Security（国别选择）','利好','高收益主权 carry 厚，自下而上择券空间大。'),
+      f(G.rate,'Inflation（US）','利空','美通胀 / 加息风险传导。'),
+      f(G.fx,'FX','NA','美元计价，无 FX 敞口。'),
+    ]},
+   {name:'本币主权（local / GBI-EM）', signal:'看淡',
+    head:'强美元 regime（DXY 99.5 创两月新高）逆转了 2025 的本币上涨逻辑；本币 YTW≈6.2% 仅与历史中位（6.3%）持平，对冲后 carry 被对冲成本侵蚀所剩无几。',
+    chips:[['本币 YTW','≈6.2%'],['历史中位','6.3%'],['DXY','≈99.5↑'],['2025 回报','+19.3%（弱美元）']],
+    factors:[
+      f(G.rate,'Duration（本地）','中性','本地实际收益高，部分 EM 央行仍有降息空间。'),
+      f(G.rate,'Inflation（本地）','中性','分化，整体可控。'),
+      f(G.fx,'FX','利空','强美元 + 资本外流（印尼盾逼近历史低位）→ 本币贬值风险；对冲后高 carry 被对冲成本抵消。'),
+      f(G.rate,'Cross market','中性','EM 间分化大，须精选（油出口国相对占优）。'),
+    ]},
+ ]},
+
+ {id:'asiaCorp', name:'亚洲企业债', oasChart:'asia', subs:[
+   {name:'亚洲 IG（美元）', signal:'中性',
+    head:'高质量、技术面强（净供给为负）、久期短于美国 IG；但利差很紧、压缩空间有限，且与美债挂钩。',
+    chips:[['YTW','≈5.2%*'],['利差','很紧'],['久期','短于美国 IG'],['技术面','净供给为负']],
+    factors:[
+      f(G.rate,'Duration','利空','与美债挂钩，rates 上行拖累；但久期短于美国 IG，相对抗跌。'),
+      f(G.credit,'Beta management','中性','高质量、防御性。'),
+      f(G.credit,'Macro credit RV','中性','利差很紧，压缩空间有限。'),
+      f(G.credit,'Sector strategy','利好','强技术面（净供给为负）；韩国（BoK 连续 8 次按兵于 2.5%、或加息）等高评级稳健。'),
+      f(G.credit,'Security selection','利好','离散度提供精选机会。'),
+      f(G.fx,'FX','NA','美元债，无 FX 敞口。'),
+    ]},
+   {name:'亚洲 HY（美元）', signal:'看好',
+    head:'信用复合体中最佳 carry / 久期组合：YTW≈8.6%、久期短、供给收缩、pull-to-par 空间、违约率低（中国地产外）。',
+    chips:[['YTW','≈8.6%*'],['vs 美国 HY','7.0%'],['市场规模','JACI HY≈$118bn'],['违约','低（中国地产外）']],
+    factors:[
+      f(G.credit,'Beta management','利好','YTW≈8.6%、carry 在信用复合体中最厚；违约率低（中国地产以外）。'),
+      f(G.credit,'Macro credit RV','利好','相对美国 HY（YTW 7.0% / 利差 257bp）估值更优、收益更高。'),
+      f(G.credit,'Sector strategy','中性','中国地产尾部风险仍需规避（5 月内地信贷弱、人行窗口指导），其余板块稳健。'),
+      f(G.credit,'Security selection','利好','超 50% 债券价格在 80–100、pull-to-par 空间大；供给收缩，技术面强。'),
+      f(G.rate,'Duration','利好','久期短，rates 上行影响小。'),
+      f(G.fx,'FX','NA','美元债，无 FX 敞口。'),
+    ]},
+ ]},
+
+ {id:'usCorp', name:'欧美企业债', oasChart:'us', subs:[
+   {name:'欧美 IG（美元）', signal:'中性', igExtra:true,
+    head:'全收益率 5.1%（YTW 67 分位，carry 不低）+ 高质量提供支撑，但利差 72bp 处 0 分位（史上最紧）、久期长正处加息风口 → 偏好前端。',
+    chips:[['利差 OAS','72bp'],['利差分位','0%'],['YTW','5.1%'],['久期','长（≈7y）']],
+    factors:[
+      f(G.rate,'Duration','利空','久期长（≈7y），正处加息 / 再通胀风口；建议偏好前端 / 短久期。'),
+      f(G.credit,'Beta management','中性','高质量、衰退中相对抗跌。'),
+      f(G.credit,'Macro credit RV','利空','OAS 72bp 处 0 分位（史上最紧），缓冲极薄。'),
+      f(G.credit,'Sector strategy','中性','偏好防御性板块、金融；科技因 AI 资本开支发债激增，利差已升至略宽于指数（见下图），转为拖累项。'),
+      f(G.credit,'Security selection','利好','离散度提供择券 alpha。'),
+      f(G.fx,'FX','NA','美元债（US+EU 合并），无 FX 敞口。'),
+    ]},
+   {name:'欧美 HY（美元）', signal:'看淡',
+    head:'利差 257bp 处 1 分位（近史上最紧）、YTW 7.0% 仅 38 分位，对约 30% 衰退概率几乎无缓冲，下行不对称。',
+    chips:[['利差 OAS','257bp'],['利差分位','1%'],['YTW','7.0%（38 分位）'],['衰退概率','≈30%']],
+    factors:[
+      f(G.credit,'Beta management','利空','OAS 257bp 处 1 分位，对约 30% 衰退概率无缓冲，下行不对称。'),
+      f(G.credit,'Macro credit RV','利空','利差与全收益率（38 分位）均不便宜，性价比差于亚洲 HY。'),
+      f(G.credit,'Sector strategy','中性','规避周期 / 能源敏感的弱信用。'),
+      f(G.credit,'Security selection','利好','滞胀分化下自下而上择券、规避违约可创 alpha。'),
+      f(G.rate,'Duration','中性','久期短于 IG，对 rates 相对抗跌。'),
+      f(G.fx,'FX','NA','美元债（US+EU 合并），无 FX 敞口。'),
+    ]},
+ ]},
+
+ {id:'mbs', name:'Agency MBS', signal:'中性', type:'rate',
+   head:'高质量、无信用风险、流动性好、YTW 4.9%（远高于历史中位 2.9%，carry 厚）；但 OAS≈20bp 处区间偏紧端、油价冲击下利率波动率高、负凸性受损。',
+   chips:[['OAS','≈+20bp'],['YTW','4.9%'],['信用风险','无'],['利率波动率','高']],
+   factors:[
+     f(G.rate,'Duration','中性','高质量无信用风险；利率高位 → 提前还款慢、转为延展（extension）风险。'),
+     f(G.rate,'Yield curve','中性','—'),
+     f(G.rate,'凸性 / 波动率','利空','油价冲击 + Fed 路径不确定 → 利率波动率高，负凸性受损。'),
+     f(G.credit,'OAS / 估值（Macro RV）','利空','OAS≈+20bp 处 5–10 年区间偏紧端，缓冲薄。'),
+     f(G.credit,'Security selection（coupon/pool）','利好','coupon stack 分化，券种择券有 alpha。'),
+     f(G.credit,'Credit Beta','NA','机构担保，无信用风险。'),
+     f(G.fx,'FX','NA','美元，无 FX 敞口。'),
+   ]},
+
+ {id:'secz', name:'信用型证券化', signal:'看好', type:'credit',
+   head:'CLO/ABS 浮息 + 短久期 + 高 base-rate carry（杠杆贷款 YTW≈8.5%），最契合加息环境；被多数资管视为表达信用风险的首选，离散度大、择券 alpha 丰富。',
+   chips:[['结构','CMBS / ABS / CLO'],['久期','短 / 浮息'],['杠杆贷款 YTW','≈8.5%'],['偏好','上移质量 + 精选']],
+   factors:[
+     f(G.credit,'Beta management','中性','整体利差从 2025 紧位或温和走阔，但基本面稳健。'),
+     f(G.credit,'Macro credit RV','利好','表达信用风险的首选：短久期、低股票相关性、风险调整后收益更优。'),
+     f(G.credit,'Sector strategy','利好','偏好 CLO（浮息 / 高 carry）、设备 / 飞机 / 中优质汽车 ABS；规避办公 CMBS、数据中心 ABS。'),
+     f(G.credit,'Security selection','利好','离散度大，分层（tranche）与抵押品精选 alpha 丰富。'),
+     f(G.rate,'Duration','利好','浮息 / 短久期，加息环境最受益，高 base rate = 高 carry。'),
+     f(G.fx,'FX','NA','美元，无 FX 敞口。'),
+   ],
+   note:'风险：CLO 再融资供给潮（约 $422bn 退出 non-call 期）可能阶段性压制利差。'},
+];
+
+/* ============== 总览：环球固定收益市场动态表 ============== */
+const MKT={
+ ust:[
+  {n:'美国国债 2Y', s:'NA', l:'4.05', u:'4.05', rl:'NA', ru:'NA', d:'1.9', c:'高 ≈0.85'},
+  {n:'美国国债 5Y', s:'NA', l:'4.18', u:'4.18', rl:'NA', ru:'NA', d:'4.6', c:'极高 ≈0.95'},
+  {n:'美国国债 10Y', s:'NA', l:'4.46', u:'4.46', rl:'NA', ru:'NA', d:'8.4', c:'1.00'},
+  {n:'美国国债 30Y', s:'NA', l:'4.97', u:'4.97', rl:'NA', ru:'NA', d:'19', c:'高 ≈0.92'},
+  {n:'10Y TIPS（实际）', s:'NA', l:'2.05', u:'2.05', rl:'NA', ru:'NA', d:'6.5', c:'中 ≈0.6'},
+ ],
+ sector:[
+  {n:'已发展主权债', s:'NA', l:'NA†', u:'NA†', rl:'NA', ru:'NA', d:'5–19', c:'高', sig:'—'},
+  {n:'EM 主权 · 美元', s:'NA', l:'6.9', u:'6.9', rl:'NA', ru:'NA', d:'6.5', c:'中 ≈0.5', sig:'中性'},
+  {n:'EM 主权 · 本币', s:'NA', l:'6.2', u:'NA', rl:'NA', ru:'NA', d:'5.0', c:'低 ≈0.2', sig:'看淡'},
+  {n:'亚洲 IG', s:'NA', l:'5.2*', u:'5.2*', rl:'NA', ru:'NA', d:'5.0', c:'中 ≈0.6', sig:'中性'},
+  {n:'亚洲 HY', s:'NA', l:'8.6*', u:'8.6*', rl:'NA', ru:'NA', d:'3.0', c:'低 ≈0.2', sig:'看好'},
+  {n:'欧美 IG', s:'NA', l:'5.1', u:'5.1', rl:'NA', ru:'NA', d:'7.0', c:'中高 ≈0.7', sig:'中性'},
+  {n:'欧美 HY', s:'NA', l:'7.0', u:'7.0', rl:'NA', ru:'NA', d:'3.5', c:'低 ≈0.3', sig:'看淡'},
+  {n:'Agency MBS', s:'NA', l:'4.9', u:'4.9', rl:'NA', ru:'NA', d:'6.0', c:'高 ≈0.8', sig:'中性'},
+  {n:'信用型证券化', s:'NA', l:'5.0*', u:'5.0*', rl:'NA', ru:'NA', d:'2–3', c:'低', sig:'看好'},
+ ]
+};
+
+/* ============== 已发展主权债：各国收益率曲线对比 ============== */
+const COUNTRY=[
+ {c:'美国', pol:'3.50–3.75%', y2:'4.09', y5:'4.21', y10:'4.49', y30:'4.99', cpi:'3.8%', sig:'中性'},
+ {c:'德国', pol:'2.00% ↑', y2:'2.68', y5:'NA', y10:'2.95', y30:'NA', cpi:'3.2%*', sig:'看淡'},
+ {c:'英国', pol:'4.00%', y2:'4.36', y5:'NA', y10:'4.85', y30:'5.57', cpi:'2.8%', sig:'中性'},
+ {c:'日本', pol:'0.75%', y2:'0.78', y5:'NA', y10:'2.80', y30:'3.85', cpi:'1.4%†', sig:'看淡'},
+ {c:'澳洲', pol:'4.35%', y2:'4.58', y5:'4.68', y10:'4.90', y30:'NA', cpi:'4.2%', sig:'看好'},
+];
+
+/* ============== YTW range（映射自参考截图；亚洲为近似、无历史区间） ============== */
+const YTW=[
+ {n:'美国国债', min:0.4, max:5.1, med:1.7, cur:4.3},
+ {n:'欧美 IG', min:1.7, max:6.4, med:3.4, cur:5.1},
+ {n:'Agency MBS', min:0.9, max:6.0, med:2.9, cur:4.9},
+ {n:'信用型证券化', min:1.4, max:6.6, med:2.8, cur:4.9},
+ {n:'EM 美元', min:4.3, max:10.2, med:5.8, cur:6.9},
+ {n:'EM 本币', min:4.2, max:7.6, med:6.3, cur:6.2},
+ {n:'欧美 HY', min:3.5, max:11.8, med:6.5, cur:7.0},
+ {n:'亚洲 IG', min:null, max:null, med:null, cur:5.2},
+ {n:'亚洲 HY', min:null, max:null, med:null, cur:8.6},
+];
+const YTWSIG={'美国国债':'中性','欧美 IG':'中性','Agency MBS':'中性','信用型证券化':'看好','EM 美元':'中性','EM 本币':'看淡','欧美 HY':'看淡','亚洲 IG':'中性','亚洲 HY':'看好'};
+
+/* ============== 示意历史序列（illustrative）锚点 ============== */
+const ANCH={
+ igOAS:[[2001,160],[2002,230],[2003,120],[2004,90],[2005,85],[2007,110],[2008.4,300],[2008.9,580],[2009.4,470],[2010,170],[2011,250],[2012,160],[2013,140],[2015,165],[2016,210],[2017,110],[2019,120],[2020.2,360],[2021,90],[2022,165],[2023,130],[2024,95],[2025,90],[2026.4,72]],
+ hyOAS:[[2001,780],[2002,1000],[2003,560],[2004,380],[2005,400],[2007,340],[2008.4,900],[2008.9,1950],[2009.4,1450],[2010,620],[2011,760],[2012,600],[2013,480],[2015,680],[2016,840],[2017,380],[2019,400],[2020.2,1080],[2021,320],[2022,540],[2023,430],[2024,320],[2025,300],[2026.4,257]],
+ tech:[[2000,-20],[2001,80],[2002,115],[2003,30],[2004,-25],[2006,-35],[2008,-90],[2009.3,-130],[2010,-70],[2012,-55],[2014,-40],[2016,-40],[2018,-40],[2020.2,-100],[2021,-45],[2023,-30],[2024,-18],[2025,-5],[2026.4,10]],
+ asiaIG:[[2005,120],[2007,110],[2008.9,720],[2009.5,420],[2011,300],[2013,210],[2015,200],[2016,230],[2018,160],[2020.2,260],[2021,200],[2022.3,360],[2023,210],[2024,120],[2025,105],[2026.4,95]],
+ asiaHY:[[2005,520],[2007,480],[2008.9,1550],[2009.5,950],[2011,900],[2013,620],[2015,700],[2016,760],[2018,640],[2020.2,1050],[2021,860],[2022.1,1950],[2023,1050],[2024,560],[2025,450],[2026.4,415]],
+};
+const RECESS=[[2001.2,2001.9],[2007.95,2009.5],[2020.15,2020.5]];
+
+/* ============== 渲染 ============== */
+const tabsEl=document.getElementById('tabs'),pagesEl=document.getElementById('pages');
+const FLAT=[];
+DATA.forEach(c=>{ if(c.subs) c.subs.forEach(s=>FLAT.push({cat:c.name,name:s.name,signal:s.signal,tab:c.id}));
+  else FLAT.push({cat:c.name,name:c.name,signal:c.signal,tab:c.id}); });
+
+function mkTab(id,label,active){const d=document.createElement('div');d.className='tab'+(active?' active':'');d.textContent=label;d.onclick=()=>show(id);d.dataset.id=id;tabsEl.appendChild(d);}
+function grpClass(g){return g==='Rate'?'rate':g==='Credit'?'credit':'fx';}
+function factorTable(fs){
+  const r=fs.map(x=>{const na=x.dir==='NA';return `<tr class="${na?'na-row':''}"><td><span class="grp ${grpClass(x.group)}">${x.group}</span> <span class="fname">${x.name}</span></td><td><span class="fdir ${x.dir}">${na?'N/A':x.dir}</span></td><td class="fnote">${x.note}</td></tr>`;}).join('');
+  return `<table class="fx"><thead><tr><th style="width:30%">因子</th><th style="width:11%">方向</th><th>分析意见（含数据论据）</th></tr></thead><tbody>${r}</tbody></table>`;
+}
+function chips(a){return `<div class="chips">${a.map(([k,v])=>`<div class="chip"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}</div>`;}
+function unit(c){return `<div class="card"><div class="card-head"><h2>${c.name}</h2><span class="badge s-${c.signal}"><span class="dot d-${c.signal}"></span>${c.signal}</span></div><div class="headline">${c.head}</div>${chips(c.chips)}${factorTable(c.factors)}${c.note?`<div class="legend-note">⚠ ${c.note}</div>`:''}</div>`;}
+function subUnit(s){
+  let extra='';
+  if(s.igExtra) extra=`<div class="grid2" style="margin-top:14px">
+     <div class="chartbox" style="margin:0"><h3>Hyperscaler 净负债 / EBITDA</h3><p class="cap">1Q26，净负债 ÷ 过去 12 个月 EBITDA</p><canvas id="cHyper" height="200"></canvas><div class="legend-note">超大规模科技厂商资产负债表极稳健（0.3x vs IG 整体 2.6x）——但其 AI 资本开支正通过大量发债转化为 IG 供给。</div></div>
+     <div class="chartbox" style="margin:0"><h3>IG 科技板块 vs 指数利差<span class="illus">历史示意</span></h3><p class="cap">科技板块利差 − 指数利差（bp）</p><canvas id="cTech" height="200"></canvas><div class="legend-note">AI 发债潮使科技利差升至略宽于指数，为 2000 年代初以来首次，科技从"最紧"变为拖累项。</div></div>
+   </div>`;
+  return `<div class="card sub"><div class="card-head"><h3>${s.name}</h3><span class="badge s-${s.signal}"><span class="dot d-${s.signal}"></span>${s.signal}</span></div><div class="headline">${s.head}</div>${chips(s.chips)}${factorTable(s.factors)}${extra}</div>`;
+}
+
+/* 总览表 */
+function dynTable(){
+  const cols=['品类','年初 yield(本地)','上月底 yield(本地)','上月底 USD yield','YTD 回报(本地)','YTD 回报(USD)','久期','与美10Y相关性'];
+  const cell=v=>`<td class="${String(v).includes('NA')?'na':''}">${v}</td>`;
+  const row=o=>`<tr><td>${o.n}${o.sig&&o.sig!=='—'?` <span class="badge s-${o.sig}" style="font-size:10px;padding:1px 7px">${o.sig}</span>`:''}</td>${cell(o.s)}${cell(o.l)}${cell(o.u)}${cell(o.rl)}${cell(o.ru)}${cell(o.d)}${cell(o.c)}</tr>`;
+  return `<div class="scroll"><table class="dt"><thead><tr>${cols.map((c,i)=>`<th${i==0?'':''}>${c}</th>`).join('')}</tr></thead><tbody>
+    <tr class="grouphd"><td colspan="8">U.S. Treasuries</td></tr>${MKT.ust.map(row).join('')}
+    <tr class="grouphd"><td colspan="8">Sector（信号品类）</td></tr>${MKT.sector.map(row).join('')}
+  </tbody></table></div>
+  <div class="legend-note">* 近似值；† 已发展主权债各国明细见对应 tab、美债见上方 U.S. Treasuries 组。相关性为定性 / 近似估计。美元计价板块本地 yield = USD yield。<b>年初值、YTD 回报因缺总回报数据序列，统一标 NA。</b>市场数据 ≈ 2026-05-29。</div>`;
+}
+/* 各国曲线表 */
+function curveTable(){
+  const row=o=>`<tr><td>${o.c} <span class="badge s-${o.sig}" style="font-size:10px;padding:1px 7px">${o.sig}</span></td><td>${o.pol}</td><td class="${o.y2=='NA'?'na':''}">${o.y2}</td><td class="${o.y5=='NA'?'na':''}">${o.y5}</td><td class="${o.y10=='NA'?'na':''}">${o.y10}</td><td class="${o.y30=='NA'?'na':''}">${o.y30}</td><td>${o.cpi}</td></tr>`;
+  return `<div class="card"><div class="card-head"><h3>各国收益率曲线与政策利率对比</h3><span class="sub">截至 ≈2026-06-04（%）</span></div>
+   <div class="scroll"><table class="dt"><thead><tr><th>国家</th><th>政策利率</th><th>2Y</th><th>5Y</th><th>10Y</th><th>30Y</th><th>通胀</th></tr></thead><tbody>${COUNTRY.map(row).join('')}</tbody></table></div>
+   <div class="legend-note">政策利率：德国为 ECB 存款利率（6/11 预计加息至 2.25%）。通胀：*欧元区 HICP，†日本核心 CPI（除生鲜）。部分国家 5Y/30Y 无公开即时数据，标 NA。</div></div>`;
+}
+/* OAS 双线 + 统计表 */
+function oasBlock(which){
+  const isUS=which==='us';
+  const stats=isUS?`<table class="stats"><thead><tr><th></th><th>利差均值</th><th>利差当前</th><th>利差分位</th><th>YTW 当前</th><th>YTW 分位</th></tr></thead><tbody>
+     <tr><td class="ig">投资级 IG</td><td>145bp</td><td>72bp</td><td>0%</td><td>5.1%</td><td>67%</td></tr>
+     <tr><td class="hy">高收益 HY</td><td>501bp</td><td>257bp</td><td>1%</td><td>7.0%</td><td>38%</td></tr></tbody></table>
+     <div class="legend-note">统计表为实测（自 2001 年至今，约截至 5/29）。利差 0 / 1 分位 = 史上最紧，几乎无缓冲；IG 全收益率 67 分位（carry 不低）、HY 38 分位（不便宜）。</div>`
+    :`<table class="stats"><thead><tr><th></th><th>YTW 当前</th><th>久期</th><th>历史区间</th></tr></thead><tbody>
+     <tr><td class="ig">亚洲 IG</td><td>≈5.2%*</td><td>短于美国 IG</td><td class="na">NA</td></tr>
+     <tr><td class="hy">亚洲 HY</td><td>≈8.6%*</td><td>≈3y</td><td class="na">NA</td></tr></tbody></table>
+     <div class="legend-note">* 当前为近似值；亚洲 IG/HY 无公开历史利差序列，统计 / 分位标 NA。HY 历史走势中 2021–22 的高峰对应中国地产危机。</div>`;
+  const cid=isUS?'cOASus':'cOASasia';
+  const title=isUS?'欧美企业债利差（OAS）':'亚洲美元企业债利差（OAS）';
+  return `<div class="chartbox"><div class="card-head"><h3>${title}<span class="illus">历史走势为示意</span></h3></div>
+    <p class="cap">期权调整利差（bp）；蓝＝IG，灰＝HY；灰带＝衰退期</p>
+    <canvas id="${cid}" height="240"></canvas>${stats}</div>`;
+}
+
+function overviewPage(){
+  const p=document.createElement('div');p.className='page active';p.id='page-overview';
+  let heat=`<table class="heat"><thead><tr><th>品类 / 子类</th><th style="width:120px;text-align:center">信号</th></tr></thead><tbody>`;
+  FLAT.forEach(x=>{const lab=x.cat===x.name?x.cat:`<span style="color:#8b97a6">${x.cat} ›</span> ${x.name.replace(/（.*/,'')}`;heat+=`<tr><td class="cat">${lab}</td><td class="cell ${x.signal}"><a href="#" onclick="show('${x.tab}');return false;">${x.signal}</a></td></tr>`;});
+  heat+=`</tbody></table>`;
+  p.innerHTML=`
+   <div class="card"><div class="card-head"><h2>环球固定收益市场动态</h2><span class="sub">本地 / USD yield、久期、相关性</span></div>${dynTable()}</div>
+   <div class="card"><div class="card-head"><h2>信号总览</h2><span class="sub">点击信号跳转</span></div>${heat}
+     <div class="legend-note">看好 = 在 USD、对冲后口径下相对超配；看淡 = 相对低配；中性 = 与基准相当。</div></div>
+   <div class="chartbox"><div class="card-head"><h3>各品类收益率（Yield to worst）：当前 vs 15 年区间 / 中位</h3></div>
+     <p class="cap">灰柱＝历史区间，紫条＝中位，◆＝当前（按信号着色）。映射自参考截图；亚洲为当前近似、无历史区间。</p>
+     <canvas id="cYTW" height="250"></canvas>
+     <div class="legend-note">当前收益率普遍高于历史中位（carry 厚），但多为利率推动；信用利差仍极紧（见欧美/亚洲企业债 tab）。</div></div>
+   <div class="card"><div class="card-head"><h3>核心结论</h3></div>
+     <div class="headline" style="margin:6px 0 0">再通胀 + 加息 + 强美元的"轻滞胀"下，偏好 <b style="color:#5fd49b">短久期 / 高 carry / 浮息</b>：<b>信用型证券化</b>、<b>亚洲 HY</b>、以及央行最接近终点的 <b>澳大利亚</b>。回避 <b style="color:#f08a83">长久期 + 极紧利差</b>的 <b>欧美 HY</b>、低收益鹰派央行的 <b>德国 / 日本</b>（日本为财政超长端）、强美元下的 <b>EM 本币</b>。其余居中。</div></div>`;
+  pagesEl.appendChild(p);
+}
+function catPage(c){
+  const p=document.createElement('div');p.className='page';p.id='page-'+c.id;
+  let html='';
+  if(c.subs){
+    html=`<div class="card" style="background:transparent;border:none;padding:0 0 4px"><div class="card-head" style="margin-bottom:2px"><h2>${c.name}</h2></div><div class="headline">下含 ${c.subs.length} 个子类，各自给出 FX 对冲后的方向信号与因子分析。</div></div>`;
+    if(c.curveTable) html+=curveTable();
+    if(c.oasChart) html+=oasBlock(c.oasChart);
+    html+=c.subs.map(subUnit).join('');
+  }else{ html=unit(c); }
+  p.innerHTML=html;pagesEl.appendChild(p);
+}
+
+mkTab('overview','总览',true);overviewPage();
+DATA.forEach(c=>{mkTab(c.id,c.name,false);catPage(c);});
+
+const drawn={};
+function show(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.id===id));
+  document.querySelectorAll('.page').forEach(pg=>pg.classList.toggle('active',pg.id==='page-'+id));
+  window.scrollTo({top:0,behavior:'smooth'});
+  ensureCharts(id);
+}
+
+/* ============== 图表 ============== */
+const SIGCOL={'看好':'#2ea36f','中性':'#c79a3a','看淡':'#d0524b'};
+const recessPlugin={id:'recess',beforeDatasetsDraw(ch,a,o){const{ctx,chartArea,scales:{x}}=ch;if(!o.bands)return;ctx.save();ctx.fillStyle='rgba(200,200,200,0.10)';o.bands.forEach(([a0,a1])=>{const x0=x.getPixelForValue(a0),x1=x.getPixelForValue(a1);ctx.fillRect(x0,chartArea.top,x1-x0,chartArea.bottom-chartArea.top);});ctx.restore();}};
+Chart.register(recessPlugin);
+
+function series(anch){const pts=[];for(let i=0;i<anch.length-1;i++){const[a,b]=anch[i],[c,d]=anch[i+1];const st=Math.max(1,Math.round((c-a)*12));for(let s=0;s<st;s++){const t=s/st;pts.push({x:+(a+(c-a)*t).toFixed(2),y:+(b+(d-b)*t).toFixed(1)});}}const L=anch[anch.length-1];pts.push({x:L[0],y:L[1]});return pts;}
+function lineOpts(yl,unit,bands){return {responsive:true,maintainAspectRatio:true,interaction:{mode:'index',intersect:false},
+  plugins:{legend:{display:false},recess:{bands:bands||null},tooltip:{callbacks:{title:i=>'≈'+Math.floor(i[0].parsed.x),label:c=>` ${c.dataset.label}: ${c.parsed.y}${unit}`}}},
+  scales:{x:{type:'linear',min:2001,max:2026.5,ticks:{stepSize:5,color:'#8b97a6',font:{size:10},callback:v=>"'"+String(v).slice(2)},grid:{display:false}},
+    y:{ticks:{color:'#8b97a6',font:{size:10}},grid:{color:'#232d39'},title:{display:true,text:yl,color:'#8b97a6',font:{size:11}}}}};}
+
+function ensureCharts(id){
+  if(drawn[id])return;drawn[id]=true;
+  if(id==='overview') drawYTW();
+  if(id==='usCorp'){drawOAS('cOASus',ANCH.igOAS,ANCH.hyOAS);drawHyper();drawTech();}
+  if(id==='asiaCorp') drawOAS('cOASasia',ANCH.asiaIG,ANCH.asiaHY);
+}
+function drawYTW(){
+  const el=document.getElementById('cYTW');if(!el)return;
+  const labels=YTW.map(d=>d.n);
+  new Chart(el,{data:{labels,datasets:[
+    {type:'bar',label:'区间',data:YTW.map(d=>d.min==null?null:[d.min,d.max]),backgroundColor:'#3a4654',borderRadius:3,barPercentage:0.5,grouped:false},
+    {type:'bar',label:'中位',data:YTW.map(d=>d.med==null?null:[d.med-0.06,d.med+0.06]),backgroundColor:'#b9a7e6',barPercentage:0.62,grouped:false},
+    {type:'line',label:'当前',data:YTW.map(d=>d.cur),showLine:false,pointStyle:'rectRot',pointRadius:8,pointBorderColor:'#fff',pointBorderWidth:1,pointBackgroundColor:YTW.map(d=>SIGCOL[YTWSIG[d.n]])},
+  ]},options:{responsive:true,maintainAspectRatio:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.datasetIndex===2?` 当前 ${c.parsed.y}%`:c.datasetIndex===1?null:` 区间 ${c.raw[0]}–${c.raw[1]}%`}}},
+    scales:{x:{ticks:{color:'#aab6c2',font:{size:10.5}},grid:{display:false}},
+      y:{min:0,max:12.5,ticks:{color:'#8b97a6',callback:v=>v+'%',font:{size:10}},grid:{color:'#232d39'},title:{display:true,text:'Yield to worst (%)',color:'#8b97a6',font:{size:11}}}}}});
+}
+function drawOAS(cid,igA,hyA){
+  const el=document.getElementById(cid);if(!el)return;
+  new Chart(el,{type:'line',data:{datasets:[
+    {label:'HY',data:series(hyA),borderColor:'#9aa6b2',backgroundColor:'transparent',borderWidth:1.3,pointRadius:0,tension:.25},
+    {label:'IG',data:series(igA),borderColor:'#4a9eff',backgroundColor:'transparent',borderWidth:1.3,pointRadius:0,tension:.25},
+  ]},options:lineOpts('OAS (bp)','bp',RECESS)});
+}
+function drawHyper(){
+  const el=document.getElementById('cHyper');if(!el)return;
+  new Chart(el,{type:'bar',data:{labels:['U.S. IG 整体','超大规模厂商'],datasets:[{data:[2.6,0.3],backgroundColor:['#3a4654','#4a9eff'],borderRadius:5,barPercentage:0.55}]},
+   options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.parsed.y}x`}}},
+    scales:{x:{ticks:{color:'#aab6c2',font:{size:11}},grid:{display:false}},y:{min:0,max:3,ticks:{color:'#8b97a6',callback:v=>v+'x',font:{size:10}},grid:{color:'#232d39'}}}}});
+}
+function drawTech(){
+  const el=document.getElementById('cTech');if(!el)return;
+  new Chart(el,{type:'line',data:{datasets:[{label:'科技−指数',data:series(ANCH.tech),borderColor:'#9aa6b2',borderWidth:1.3,pointRadius:0,tension:.25,
+    segment:{borderColor:c=>c.p1.parsed.y>0?'#d0524b':'#9aa6b2'}}]},
+   options:{...lineOpts('bp','bp',null),plugins:{legend:{display:false},recess:{bands:null},tooltip:{callbacks:{title:i=>'≈'+Math.floor(i[0].parsed.x),label:c=>` ${c.parsed.y}bp`}},
+    }}});
+  // zero line
+}
+ensureCharts('overview');
+</script>
+</body>
+</html>
